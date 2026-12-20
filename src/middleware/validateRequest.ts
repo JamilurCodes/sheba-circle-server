@@ -23,3 +23,24 @@ export function validateBody(schema: ZodTypeAny): RequestHandler {
     next();
   };
 }
+
+export function validateQuery(schema: ZodTypeAny): RequestHandler {
+  return (req, res, next) => {
+    const result = schema.safeParse(req.query);
+
+    if (!result.success) {
+      next(
+        new ApiError(
+          400,
+          result.error.issues
+            .map((issue) => `${issue.path.join(".") || "query"}: ${issue.message}`)
+            .join("; "),
+        ),
+      );
+      return;
+    }
+
+    res.locals.validatedQuery = result.data;
+    next();
+  };
+}

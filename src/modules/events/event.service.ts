@@ -3,7 +3,7 @@ import { getDatabase, withTransaction } from "../../config/database.js";
 import { ApiError } from "../../middleware/errorHandler.js";
 import type { AuthenticatedUser } from "../../types/express.js";
 import type { ParticipantDocument } from "../participants/participant.types.js";
-import type { EventDocument } from "./event.types.js";
+import type { EventDocument, EventType } from "./event.types.js";
 import type { CreateEventInput, UpdateEventInput } from "./event.validation.js";
 
 function eventsCollection() {
@@ -25,7 +25,7 @@ export interface UpcomingEventsOptions {
   page: number;
   limit: number;
   search?: string;
-  eventType?: string;
+  eventType?: EventType;
 }
 
 export interface EventDetails extends EventDocument {
@@ -79,7 +79,7 @@ export async function getUpcomingEvents(options: UpcomingEventsOptions) {
     eventDate: { $gt: new Date() },
   };
 
-  if (options.eventType) filter.eventType = options.eventType as EventDocument["eventType"];
+  if (options.eventType) filter.eventType = options.eventType;
 
   if (options.search) {
     const searchRegex = new RegExp(escapeRegex(options.search), "i");

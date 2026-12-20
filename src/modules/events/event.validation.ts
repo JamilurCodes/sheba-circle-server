@@ -27,5 +27,14 @@ export const updateEventSchema = z
   .strict()
   .refine((data) => Object.keys(data).length > 0, "Provide at least one field to update.");
 
+export const eventListQuerySchema = z.object({
+  eventType: z.preprocess((value) => {
+    if (typeof value !== "string") return value;
+    const trimmed = value.trim();
+    return trimmed.length > 0 ? trimmed : undefined;
+  }, z.enum(EVENT_TYPES).optional()),
+});
+
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+export type EventListQuery = z.infer<typeof eventListQuerySchema>;

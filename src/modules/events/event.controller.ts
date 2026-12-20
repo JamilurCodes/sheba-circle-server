@@ -1,7 +1,11 @@
 import type { RequestHandler } from "express";
 import { ApiError } from "../../middleware/errorHandler.js";
 import type { AuthenticatedUser } from "../../types/express.js";
-import type { CreateEventInput, UpdateEventInput } from "./event.validation.js";
+import type {
+  CreateEventInput,
+  EventListQuery,
+  UpdateEventInput,
+} from "./event.validation.js";
 import {
   createEvent,
   deleteEvent,
@@ -38,11 +42,12 @@ export const getFeaturedUpcomingEvents: RequestHandler = async (req, res) => {
 
 // Upcoming Events page: all future events, with optional search/type filters and pagination.
 export const getAllUpcomingEvents: RequestHandler = async (req, res) => {
+  const { eventType } = res.locals.validatedQuery as EventListQuery;
   const result = await getUpcomingEvents({
     page: positiveInteger(req.query.page, 1, 1_000_000),
     limit: positiveInteger(req.query.limit, 12, 50),
     search: queryString(req.query.search),
-    eventType: queryString(req.query.eventType),
+    eventType,
   });
   res.status(200).json({ success: true, ...result });
 };
