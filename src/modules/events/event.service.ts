@@ -1,5 +1,5 @@
 import { ObjectId, type Filter } from "mongodb";
-import { getDatabase } from "../../config/database.js";
+import { getDatabase, withTransaction } from "../../config/database.js";
 import { ApiError } from "../../middleware/errorHandler.js";
 import type { AuthenticatedUser } from "../../types/express.js";
 import type { ParticipantDocument } from "../participants/participant.types.js";
@@ -35,6 +35,25 @@ export interface EventDetails extends EventDocument {
 
 function participantsCollection() {
   return getDatabase().collection<ParticipantDocument>("eventParticipants");
+}
+
+type ParticipantSnapshotUpdate = Partial<
+  Pick<
+    ParticipantDocument,
+    "eventTitle" | "eventType" | "eventImageUrl" | "eventLocation" | "eventDate"
+  >
+>;
+
+function participantSnapshotUpdates(input: UpdateEventInput): ParticipantSnapshotUpdate {
+  const updates: ParticipantSnapshotUpdate = {};
+
+  if (input.title !== undefined) updates.eventTitle = input.title;
+  if (input.eventType !== undefined) updates.eventType = input.eventType;
+  if (input.imageUrl !== undefined) updates.eventImageUrl = input.imageUrl;
+  if (input.location !== undefined) updates.eventLocation = input.location;
+  if (input.eventDate !== undefined) updates.eventDate = input.eventDate;
+
+  return updates;
 }
 
 export async function createEvent(
@@ -126,36 +145,57 @@ export async function updateEvent(
   user: AuthenticatedUser,
 ): Promise<EventDocument> {
   const objectId = parseEventId(id);
-  const collection = eventsCollection();
-  const existing = await collection.findOne({ _id: objectId });
+  const snapshotUpdates = participantSnapshotUpdates(input);
 
-  if (!existing) throw new ApiError(404, "Event not found.");
-  if (existing.createdById !== user.id) {
-    throw new ApiError(403, "You can only update events that you created.");
-  }
+  return withTransaction(async (session) => {
+    const collection = eventsCollection();
+    const existing = await collection.findOne({ _id: objectId }, { session });
 
-  const result = await collection.updateOne(
-    { _id: objectId, createdById: user.id },
-    { $set: { ...input, updatedAt: new Date() } },
-  );
+    if (!existing) throw new ApiError(404, "Event not found.");
+    if (existing.createdById !== user.id) {
+      throw new ApiError(403, "You can only update events that you created.");
+    }
 
-  if (result.matchedCount === 0) throw new ApiError(404, "Event no longer exists.");
+    const result = await collection.updateOne(
+      { _id: objectId, createdById: user.id },
+      { $set: { ...input, updatedAt: new Date() } },
+      { session },
+    );
 
-  const updatedEvent = await collection.findOne({ _id: objectId });
-  if (!updatedEvent) throw new ApiError(404, "Event no longer exists.");
-  return updatedEvent;
+    if (result.matchedCount === 0) throw new ApiError(404, "Event no longer exists.");
+
+    if (Object.keys(snapshotUpdates).length > 0) {
+      await participantsCollection().updateMany(
+        { eventId: objectId },
+        { $set: snapshotUpdates },
+        { session },
+      );
+    }
+
+    const updatedEvent = await collection.findOne({ _id: objectId }, { session });
+    if (!updatedEvent) throw new ApiError(404, "Event no longer exists.");
+    return updatedEvent;
+  });
 }
 
 export async function deleteEvent(id: string, user: AuthenticatedUser): Promise<void> {
   const objectId = parseEventId(id);
-  const collection = eventsCollection();
-  const existing = await collection.findOne({ _id: objectId });
 
-  if (!existing) throw new ApiError(404, "Event not found.");
-  if (existing.createdById !== user.id) {
-    throw new ApiError(403, "You can only delete events that you created.");
-  }
+  await withTransaction(async (session) => {
+    const collection = eventsCollection();
+    const existing = await collection.findOne({ _id: objectId }, { session });
 
-  const result = await collection.deleteOne({ _id: objectId, createdById: user.id });
-  if (result.deletedCount === 0) throw new ApiError(404, "Event no longer exists.");
+    if (!existing) throw new ApiError(404, "Event not found.");
+    if (existing.createdById !== user.id) {
+      throw new ApiError(403, "You can only delete events that you created.");
+    }
+
+    const result = await collection.deleteOne(
+      { _id: objectId, createdById: user.id },
+      { session },
+    );
+    if (result.deletedCount === 0) throw new ApiError(404, "Event no longer exists.");
+
+    await participantsCollection().deleteMany({ eventId: objectId }, { session });
+  });
 }

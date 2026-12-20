@@ -1,10 +1,13 @@
-import { MongoClient, type Db } from "mongodb";
+import dns from "node:dns";
+import { MongoClient, type ClientSession, type Db } from "mongodb";
 
 let client: MongoClient | null = null;
 let database: Db | null = null;
 
 export async function connectToDatabase(): Promise<Db> {
   if (database) return database;
+
+  dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
   const uri = process.env.MONGODB_URI;
   const databaseName = process.env.MONGODB_DB_NAME;
@@ -18,7 +21,6 @@ export async function connectToDatabase(): Promise<Db> {
 
   await client.connect();
   database = client.db(databaseName);
-
   // Indexes support upcoming-event sorting and safe, one-time event joining.
   await Promise.all([
     database.collection("events").createIndex({ eventDate: 1 }),
@@ -39,6 +41,17 @@ export function getDatabase(): Db {
     throw new Error("Database is not connected. Call connectToDatabase() before using the API.");
   }
   return database;
+}
+
+export async function withTransaction<T>(
+  operation: (session: ClientSession) => Promise<T>,
+): Promise<T> {
+  const session = getDatabase().client.startSession();
+  try {
+    return await session.withTransaction(() => operation(session));
+  } finally {
+    await session.endSession();
+  }
 }
 
 export async function closeDatabaseConnection(): Promise<void> {
