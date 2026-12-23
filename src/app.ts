@@ -1,10 +1,11 @@
-import express from "express";
+import express, { type RequestHandler } from "express";
 import cors from "cors";
-import helmet from "helmet";
+import helmetModule from "helmet";
 import eventRoutes from "./modules/events/event.routes.js";
 import participantRoutes from "./modules/participants/participant.routes.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 
+const helmet = helmetModule as unknown as () => RequestHandler;
 const app = express();
 
 const configuredOrigins = (process.env.CORS_ORIGINS || "")

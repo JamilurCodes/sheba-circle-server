@@ -137,9 +137,16 @@ Validation rules:
 
 Request bodies use a strict schema. Creator fields, timestamps, and `_id` must not be supplied by the client. `PATCH /api/events/:id` accepts one or more editable fields and also rejects updates that contain only creator metadata or an empty body.
 
+## Live API
+
+- **Base URL:** https://sheba-circle-server.vercel.app
+- **Health check:** https://sheba-circle-server.vercel.app/health
+
+The API is deployed on Vercel as a Node.js serverless function through `api/index.js` and `vercel.json`. The production environment uses the deployed frontend origin `https://sheba-circle-client.vercel.app` for `BETTER_AUTH_URL`, `JWT_ISSUER`, `JWT_AUDIENCE`, and `CORS_ORIGINS`, and connects to the shared `shebacircle` MongoDB database.
+
 ## Production deployment
 
-For a Node 20 hosting platform such as Render:
+This API can also be hosted as a long-running Node service. For a Node 20 hosting platform such as Render:
 
 - **Repository:** this standalone `sheba-circle-server` repository
 - **Root directory:** `.` or leave blank
