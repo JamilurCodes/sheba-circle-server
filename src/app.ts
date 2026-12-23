@@ -7,10 +7,27 @@ import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 
 const app = express();
 
-const allowedOrigins = (process.env.CORS_ORIGINS || "http://localhost:3000")
+const configuredOrigins = (process.env.CORS_ORIGINS || "")
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
+const isDevelopment = process.env.NODE_ENV === "development";
+
+if (configuredOrigins.length === 0 && !isDevelopment) {
+  throw new Error(
+    "CORS_ORIGINS must contain at least one allowed origin outside development.",
+  );
+}
+
+const allowedOrigins = configuredOrigins.length
+  ? configuredOrigins
+  : ["http://localhost:3000"];
+
+if (allowedOrigins.some((origin) => origin.includes("*"))) {
+  throw new Error(
+    "CORS_ORIGINS must use explicit origins; wildcard origins are not allowed.",
+  );
+}
 
 app.disable("x-powered-by");
 app.use(helmet());

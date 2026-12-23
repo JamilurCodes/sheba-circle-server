@@ -1,4 +1,3 @@
-import dns from "node:dns";
 import { MongoClient, type ClientSession, type Db } from "mongodb";
 
 let client: MongoClient | null = null;
@@ -6,8 +5,6 @@ let database: Db | null = null;
 
 export async function connectToDatabase(): Promise<Db> {
   if (database) return database;
-
-  dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
   const uri = process.env.MONGODB_URI;
   const databaseName = process.env.MONGODB_DB_NAME;

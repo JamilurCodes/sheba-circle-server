@@ -20,14 +20,23 @@ function currentUser(user: AuthenticatedUser | undefined): AuthenticatedUser {
   return user;
 }
 
-function queryString(value: unknown): string | undefined {
-  return typeof value === "string" && value.trim() ? value.trim() : undefined;
-}
-
 function positiveInteger(value: unknown, fallback: number, maximum: number): number {
-  if (typeof value !== "string") return fallback;
-  const parsed = Number.parseInt(value, 10);
-  if (!Number.isFinite(parsed) || parsed < 1) return fallback;
+  if (value === undefined) return fallback;
+  if (typeof value !== "string") {
+    throw new ApiError(400, "Limit must be a positive whole number.");
+  }
+
+  const trimmed = value.trim();
+  if (!trimmed) return fallback;
+  if (!/^\d+$/.test(trimmed)) {
+    throw new ApiError(400, "Limit must be a positive whole number.");
+  }
+
+  const parsed = Number(trimmed);
+  if (!Number.isSafeInteger(parsed) || parsed < 1) {
+    throw new ApiError(400, "Limit must be a positive whole number.");
+  }
+
   return Math.min(parsed, maximum);
 }
 
@@ -42,11 +51,12 @@ export const getFeaturedUpcomingEvents: RequestHandler = async (req, res) => {
 
 // Upcoming Events page: all future events, with optional search/type filters and pagination.
 export const getAllUpcomingEvents: RequestHandler = async (req, res) => {
-  const { eventType } = res.locals.validatedQuery as EventListQuery;
+  const { page, limit, search, eventType } =
+    res.locals.validatedQuery as EventListQuery;
   const result = await getUpcomingEvents({
-    page: positiveInteger(req.query.page, 1, 1_000_000),
-    limit: positiveInteger(req.query.limit, 12, 50),
-    search: queryString(req.query.search),
+    page,
+    limit,
+    search,
     eventType,
   });
   res.status(200).json({ success: true, ...result });

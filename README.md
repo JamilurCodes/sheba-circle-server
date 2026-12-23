@@ -33,12 +33,12 @@ GET http://localhost:8000/health
 
 ## MongoDB configuration
 
-Set `MONGODB_URI` to a MongoDB Atlas or compatible MongoDB connection string and set `MONGODB_DB_NAME` to the database shared with the Next.js client.
+Set `MONGODB_URI` to a MongoDB Atlas or compatible MongoDB connection string and set `MONGODB_DB_NAME` to `shebacircle`, shared with the Next.js client.
 
 The local and example configuration uses:
 
 ```text
-MONGODB_DB_NAME=sheba-circle
+MONGODB_DB_NAME=shebacircle
 ```
 
 Database ownership is split by collection:
@@ -59,11 +59,11 @@ Copy `.env.example` to `.env`. Do not commit real credentials or secret values.
 | `PORT` | No | API listen port. Hosting platforms usually provide this automatically. Example: `8000`. |
 | `NODE_ENV` | Yes | Use `development` locally and `production` in deployed environments. |
 | `MONGODB_URI` | Yes | MongoDB connection string shared with the client. |
-| `MONGODB_DB_NAME` | Yes | Shared MongoDB database name. |
+| `MONGODB_DB_NAME` | Yes | Shared MongoDB database name; use `shebacircle` in the client and server. |
 | `BETTER_AUTH_URL` | Yes | Exact public origin of the Next.js client, not an `/api/auth` URL. |
 | `JWT_ISSUER` | Yes in production | JWT issuer; normally exactly matches `BETTER_AUTH_URL`. |
 | `JWT_AUDIENCE` | Yes in production | JWT audience; normally exactly matches `BETTER_AUTH_URL`. |
-| `CORS_ORIGINS` | Yes | Comma-separated exact frontend origins allowed to call the API. |
+| `CORS_ORIGINS` | Yes outside development | Comma-separated explicit frontend origins. Unset development defaults to `http://localhost:3000`; wildcard origins are rejected. |
 
 Example local values:
 
@@ -74,7 +74,7 @@ BETTER_AUTH_URL=http://localhost:3000
 JWT_ISSUER=http://localhost:3000
 JWT_AUDIENCE=http://localhost:3000
 CORS_ORIGINS=http://localhost:3000
-MONGODB_DB_NAME=sheba-circle
+MONGODB_DB_NAME=shebacircle
 ```
 
 The database connection requires `MONGODB_URI` and `MONGODB_DB_NAME`. The issuer and audience default to `BETTER_AUTH_URL` in code, but production deployments should set and verify all three explicitly.
